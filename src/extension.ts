@@ -10,6 +10,22 @@ type PendingEntry = {
 
 const pending = new Map<string, PendingEntry>();
 
+let outputChannel: vscode.OutputChannel | undefined;
+
+function getOutputChannel(): vscode.OutputChannel {
+  if (!outputChannel) {
+    outputChannel = vscode.window.createOutputChannel("ELK Example");
+  }
+  return outputChannel;
+}
+
+class ElkError extends Error {
+  constructor(message: string, public readonly raw: unknown) {
+    super(message);
+    this.name = "ElkError";
+  }
+}
+
 function getTimeoutMs(): number {
   return vscode.workspace
     .getConfiguration("elkExample")
@@ -67,7 +83,7 @@ function handleElkResult(id: string, result: unknown): void {
     (result as { type?: unknown }).type === "error"
   ) {
     const err = result as { error?: string };
-    entry.reject(new Error(err.error ?? "Unknown ELK error"));
+    entry.reject(new ElkError(err.error ?? "Unknown ELK error", result));
     return;
   }
 
@@ -149,7 +165,22 @@ export function activate(context: vscode.ExtensionContext): void {
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        vscode.window.showErrorMessage(`ELK failed: ${msg}`);
+        const choice = await vscode.window.showErrorMessage(
+          `ELK failed: ${msg}`,
+          "Show Details"
+        );
+        if (choice === "Show Details") {
+          const ch = getOutputChannel();
+          ch.appendLine(`[${new Date().toISOString()}] ELK failed: ${msg}`);
+          if (err instanceof ElkError) {
+            ch.appendLine("Raw ELK response:");
+            ch.appendLine(JSON.stringify(err.raw, null, 2));
+          } else if (err instanceof Error && err.stack) {
+            ch.appendLine(err.stack);
+          }
+          ch.appendLine("");
+          ch.show();
+        }
       }
     }
   );
@@ -162,4 +193,7 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(runLayout, resultHandler);
 }
 
-export function deactivate(): void {}
+export function deactivate(): void {
+  outputChannel?.dispose();
+  outputChannel = undefined;
+}
