@@ -90,6 +90,15 @@ function computeOutputUri(input: vscode.Uri): vscode.Uri {
   return vscode.Uri.file(path.join(dir, `${stem}.layout.json`));
 }
 
+async function fileExists(uri: vscode.Uri): Promise<boolean> {
+  try {
+    await vscode.workspace.fs.stat(uri);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function activate(context: vscode.ExtensionContext): void {
   const runLayout = vscode.commands.registerCommand(
     "elk-example.runLayout",
@@ -102,6 +111,16 @@ export function activate(context: vscode.ExtensionContext): void {
       }
       const outputUri = computeOutputUri(uri);
       try {
+        if (await fileExists(outputUri)) {
+          const choice = await vscode.window.showWarningMessage(
+            `${path.basename(outputUri.fsPath)} already exists. Overwrite?`,
+            { modal: true },
+            "Overwrite"
+          );
+          if (choice !== "Overwrite") {
+            return;
+          }
+        }
         const bytes = await vscode.workspace.fs.readFile(uri);
         const text = Buffer.from(bytes).toString("utf8");
         const result = await runElkLayout(text);
