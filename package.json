@@ -1,0 +1,51 @@
+{
+  "name": "elk-example-extension",
+  "displayName": "ELK Example Extension",
+  "description": "Programmatically invokes Hakan-6666.java-elk-extension to compute ELK layout and writes the result to a file.",
+  "version": "0.0.1",
+  "publisher": "elk-example-publisher",
+  "engines": { "vscode": "^1.80.0" },
+  "main": "./out/extension.js",
+  "extensionDependencies": ["Hakan-6666.java-elk-extension"],
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      { "command": "elk-example.runLayout", "title": "Run ELK Layout" },
+      { "command": "elk-example._elkResult", "title": "ELK Example: Internal Result Handler" }
+    ],
+    "menus": {
+      "commandPalette": [
+        { "command": "elk-example._elkResult", "when": "false" },
+        { "command": "elk-example.runLayout", "when": "false" }
+      ],
+      "explorer/context": [
+        {
+          "command": "elk-example.runLayout",
+          "when": "resourceExtname == .json",
+          "group": "7_modification"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "ELK Example",
+      "properties": {
+        "elkExample.timeoutMs": {
+          "type": "number",
+          "default": 60000,
+          "minimum": 1000,
+          "description": "Timeout in milliseconds for the ELK layout request."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "vscode:prepublish": "npm run compile"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.80.0",
+    "typescript": "^5.0.0"
+  }
+}
