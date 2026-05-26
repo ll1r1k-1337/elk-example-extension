@@ -114,7 +114,12 @@ export function activate(context: vscode.ExtensionContext): void {
           "Open"
         );
         if (open === "Open") {
-          await vscode.window.showTextDocument(outputUri);
+          try {
+            await vscode.window.showTextDocument(outputUri);
+          } catch (openErr) {
+            const openMsg = openErr instanceof Error ? openErr.message : String(openErr);
+            vscode.window.showErrorMessage(`Could not open file: ${openMsg}`);
+          }
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
