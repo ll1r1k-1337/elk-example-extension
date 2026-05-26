@@ -18,11 +18,12 @@ function getTimeoutMs(): number {
 function runElkLayout(jsonString: string): Promise<string> {
   return new Promise<string>((resolve, reject) => {
     const id = randomUUID();
+    const timeoutMs = getTimeoutMs();
     const timer = setTimeout(() => {
       if (pending.delete(id)) {
-        reject(new Error(`ELK layout timed out after ${getTimeoutMs()}ms`));
+        reject(new Error(`ELK layout timed out after ${timeoutMs}ms`));
       }
-    }, getTimeoutMs());
+    }, timeoutMs);
 
     pending.set(id, { resolve, reject, timer });
 
