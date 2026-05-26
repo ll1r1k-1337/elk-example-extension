@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import * as path from "path";
 import { randomUUID } from "crypto";
 
 type PendingEntry = {
@@ -82,6 +83,13 @@ function handleElkResult(id: string, result: unknown): void {
   entry.resolve(result);
 }
 
+function computeOutputUri(input: vscode.Uri): vscode.Uri {
+  const dir = path.dirname(input.fsPath);
+  const ext = path.extname(input.fsPath);
+  const stem = path.basename(input.fsPath, ext);
+  return vscode.Uri.file(path.join(dir, `${stem}.layout.json`));
+}
+
 export function activate(context: vscode.ExtensionContext): void {
   const runLayout = vscode.commands.registerCommand(
     "elk-example.runLayout",
@@ -92,13 +100,22 @@ export function activate(context: vscode.ExtensionContext): void {
         );
         return;
       }
+      const outputUri = computeOutputUri(uri);
       try {
         const bytes = await vscode.workspace.fs.readFile(uri);
         const text = Buffer.from(bytes).toString("utf8");
         const result = await runElkLayout(text);
-        vscode.window.showInformationMessage(
-          `ELK returned ${result.length} chars`
+        await vscode.workspace.fs.writeFile(
+          outputUri,
+          Buffer.from(result, "utf8")
         );
+        const open = await vscode.window.showInformationMessage(
+          `Layout written to ${path.basename(outputUri.fsPath)}`,
+          "Open"
+        );
+        if (open === "Open") {
+          await vscode.window.showTextDocument(outputUri);
+        }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         vscode.window.showErrorMessage(`ELK failed: ${msg}`);
