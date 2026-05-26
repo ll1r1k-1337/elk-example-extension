@@ -123,7 +123,14 @@ export function activate(context: vscode.ExtensionContext): void {
         }
         const bytes = await vscode.workspace.fs.readFile(uri);
         const text = Buffer.from(bytes).toString("utf8");
-        const result = await runElkLayout(text);
+        const result = await vscode.window.withProgress(
+          {
+            location: vscode.ProgressLocation.Notification,
+            title: "Running ELK layout...",
+            cancellable: false,
+          },
+          () => runElkLayout(text)
+        );
         await vscode.workspace.fs.writeFile(
           outputUri,
           Buffer.from(result, "utf8")
